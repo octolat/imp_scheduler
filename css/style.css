@@ -1,0 +1,574 @@
+/* Fonts are kept in the project, so the app looks the same without internet. */
+@font-face {
+  font-family: "Figtree";
+  src: url("../fonts/figtree.woff2") format("woff2");
+  font-weight: 300 900;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("../fonts/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+}
+
+/* Fonts, colours and sizes used everywhere */
+:root {
+  color-scheme: dark;
+  --font-heading: "Figtree", "Segoe UI", sans-serif;
+  --font-body: "Nunito", "Segoe UI", sans-serif;
+
+  --background: #16141d;
+  --surface: #201d2a;
+  --day: #2a2637;
+  --day-hover: #332e43;
+  --field: #363148;
+  --problem: #ffb3b3;
+  --hour-line: rgb(255 255 255 / 0.06);
+  --text: #f1eef8;
+  --muted: #aaa3bd;
+  --accent: #c8b6ff;
+  --text-on-color: #1d1a27;
+
+  --radius-large: 20px;
+  --radius: 12px;
+  --radius-small: 7px;
+  --header-height: 34px;
+  --day-bottom-gap: 6px;
+  --speed: 320ms;
+  --shadow: 0 12px 36px rgb(0 0 0 / 0.55);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  min-width: 960px;
+  min-height: 640px;
+  padding: 20px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+/* ---- Buttons and fields ---- */
+
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+
+button,
+select,
+summary { cursor: pointer; }
+
+.button,
+.icon-button {
+  border: 0;
+  background: var(--day);
+  transition: background 150ms, color 150ms, transform 150ms;
+}
+
+.button {
+  padding: 8px 18px;
+  border-radius: 999px;
+}
+
+.icon-button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.button.primary {
+  background: var(--accent);
+  color: var(--text-on-color);
+  font-weight: 600;
+}
+
+.button:hover,
+.icon-button:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--text-on-color);
+  transform: scale(1.05);
+}
+
+.icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Top bar ---- */
+
+.top-bar,
+.calendar-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+}
+
+h1 {
+  color: var(--accent);
+  font-size: 1.5rem;
+}
+
+h2 { font-size: 1.15rem; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.tabs button {
+  padding: 7px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  transition: background 150ms, color 150ms;
+}
+
+.tabs button:hover {
+  background: var(--day);
+  color: var(--text);
+}
+
+.tabs button[aria-current] {
+  background: var(--accent);
+  color: var(--text-on-color);
+  font-weight: 600;
+}
+
+/* Who the app is being viewed as */
+.viewer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  border: 2px solid var(--color);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color) 14%, transparent);
+  cursor: pointer;
+}
+
+.viewer-initial {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color);
+  color: var(--text-on-color);
+  font-weight: 700;
+}
+
+.viewer-text {
+  display: grid;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.viewer select {
+  margin-left: -4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.viewer option { background: var(--day); }
+
+.demo-tools {
+  position: relative;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.demo-tools summary {
+  padding: 7px 14px;
+  border: 1px dashed var(--muted);
+  border-radius: 999px;
+  list-style: none;
+}
+
+.demo-tools summary::-webkit-details-marker { display: none; }
+.demo-tools summary:hover { color: var(--text); }
+
+.demo-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 230px;
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.demo-panel p { margin: 0; }
+.demo-panel .button { color: var(--text); }
+.demo-panel .button:hover { color: var(--text-on-color); }
+
+/* ---- Calendar bar ---- */
+
+.date-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#date-range {
+  min-width: 210px;
+  text-align: center;
+}
+
+#add-event { margin-left: auto; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color);
+}
+
+.free-swatch {
+  width: 22px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.star { color: var(--accent); }
+
+/* ---- Free slots tab ---- */
+
+.placeholder {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.placeholder .star { font-size: 2.5rem; }
+.placeholder h2 { color: var(--text); }
+.placeholder p { margin: 0; }
+
+/* ---- Event pop-up ---- */
+
+.event-form {
+  position: fixed;
+  z-index: 20;
+  width: 340px;
+  display: grid;
+  gap: 14px;
+  padding: 18px 22px 20px;
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  box-shadow: var(--shadow), 0 0 0 1px var(--field);
+}
+
+.event-form p { margin: 0; }
+.event-form .close { justify-self: end; }
+
+.title-input {
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 2px solid var(--field);
+  background: none;
+  font-size: 1.3rem;
+}
+
+.title-input:focus {
+  border-color: var(--accent);
+  outline: 0;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.form-row input,
+.form-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--field);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.owner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.problem { color: var(--problem); }
+.problem:empty { display: none; }
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.button.delete { color: var(--problem); }
+.button.delete:hover {
+  background: var(--problem);
+  color: var(--text-on-color);
+}
+
+/* ---- Calendar ---- */
+
+.calendar {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.weekday-labels,
+.week {
+  display: grid;
+  grid-template-columns: 38px repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 10px;
+}
+
+.weekday-labels {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.weekday-labels span:first-child { grid-column-start: 2; }
+
+/* The two weeks share a fixed height, so the page never moves when one expands. */
+.week {
+  flex: 1 1 0;
+  min-height: calc(var(--header-height) + 20px);
+  padding: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  cursor: pointer;
+  transition: flex-grow var(--speed) ease, box-shadow 150ms;
+}
+
+.week.collapsed { flex-grow: 0.0001; }
+.week.pinned { box-shadow: inset 0 0 0 2px var(--accent); }
+
+.day {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--day);
+  transition: background 150ms;
+}
+
+.day:hover { background: var(--day-hover); }
+
+.day-header {
+  flex: none;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.day-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 4px var(--day-bottom-gap);
+  transition: opacity var(--speed);
+}
+
+.collapsed .day-body,
+.collapsed .timeline { opacity: 0; }
+
+/* Faint hour lines, lined up with the timeline */
+.expanded .day-body {
+  background: linear-gradient(var(--hour-line) 1px, transparent 1px) 0 0 / 100% calc(100% / var(--hours));
+}
+
+.today .day-number {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--text-on-color);
+}
+
+.past { filter: grayscale(1) opacity(0.45); }
+
+/* ---- Timeline ---- */
+
+.timeline {
+  position: relative;
+  min-height: 0;
+  margin: var(--header-height) 0 var(--day-bottom-gap);
+  color: var(--muted);
+  font-size: 0.7rem;
+  transition: opacity var(--speed);
+}
+
+.hour {
+  position: absolute;
+  right: 0;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 150ms;
+}
+
+.main-hour,
+.expanded .hour { opacity: 1; }
+
+/* ---- Events and free slots ---- */
+
+.block {
+  position: absolute;
+  padding: 0 1px;
+  container-type: size;
+}
+
+.block.last { padding-bottom: 1px; }
+
+.fill {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  transition: background 150ms, filter 150ms;
+}
+
+/* Busy time stays in the background; free time stands out. */
+.event .fill {
+  background: color-mix(in srgb, var(--color) 32%, transparent);
+  color: var(--text);
+}
+
+.event:hover .fill { background: color-mix(in srgb, var(--color) 55%, transparent); }
+
+.editable .block { cursor: pointer; }
+
+/* The event being added or edited in the pop-up */
+.draft .fill {
+  background: color-mix(in srgb, var(--color) 55%, transparent);
+  outline: 2px dashed var(--color);
+  outline-offset: -2px;
+}
+
+.free .fill {
+  background: var(--accent);
+  color: var(--text-on-color);
+  font-size: 0.875rem;
+}
+
+.free:hover .fill { filter: brightness(1.1); }
+
+/* Only round the outer ends, so a block split by an overlap still looks joined. */
+.first .fill {
+  border-top-left-radius: var(--radius-small);
+  border-top-right-radius: var(--radius-small);
+}
+
+.last .fill {
+  border-bottom-left-radius: var(--radius-small);
+  border-bottom-right-radius: var(--radius-small);
+}
+
+/* Text only shows in the expanded week, where there is room for it. */
+.block-title {
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  opacity: 0;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 150ms;
+}
+
+.expanded .block-title {
+  opacity: 1;
+  transition-delay: 160ms;
+}
+
+/* Columns are usually too narrow for normal text, so titles run down the block. */
+@container (max-width: 75px) {
+  .event .block-title {
+    padding: 3px 0;
+    writing-mode: vertical-rl;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

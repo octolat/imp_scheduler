@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top-bar">
+    <h1 id="app-name"></h1>
+    <nav id="tabs" class="tabs" aria-label="Main">
+      <button type="button" data-tab="mine">My calendar</button>
+      <button type="button" data-tab="ours">Our schedule</button>
+      <button type="button" data-tab="free">Free slots</button>
+    </nav>
+
+    <details id="demo-tools" class="demo-tools">
+      <summary>Demo tools</summary>
+      <div class="demo-panel">
+        <p>Both options replace everyone's current events.</p>
+        <button id="load-sample" class="button" type="button">Load sample data</button>
+        <button id="clear-events" class="button" type="button">Clear all events</button>
+      </div>
+    </details>
+
+    <label id="viewer" class="viewer">
+      <span id="viewer-initial" class="viewer-initial" aria-hidden="true"></span>
+      <span class="viewer-text">
+        <span>Viewing as</span>
+        <select id="viewer-select"></select>
+      </span>
+    </label>
+  </header>
+
+  <div id="calendar-bar" class="calendar-bar">
+    <h2 id="calendar-title"></h2>
+    <div class="date-nav">
+      <button id="previous" class="icon-button" type="button" aria-label="Previous two weeks">‹</button>
+      <span id="date-range" aria-live="polite"></span>
+      <button id="next" class="icon-button" type="button" aria-label="Next two weeks">›</button>
+    </div>
+    <ul id="legend" class="legend"></ul>
+    <button id="add-event" class="button primary" type="button" data-keeps-week>+ Add event</button>
+  </div>
+
+  <main id="calendar" class="calendar"></main>
+
+  <main id="free-slots" class="placeholder" hidden>
+    <span class="star" aria-hidden="true">★</span>
+    <h2>Free slots</h2>
+    <p>Choosing activities for your family's free time is coming soon.</p>
+  </main>
+
+  <form id="event-form" class="event-form" role="dialog" data-keeps-week novalidate hidden>
+    <button class="icon-button close" type="button" data-part="close" aria-label="Close">×</button>
+    <input name="title" class="title-input" type="text" placeholder="Add title" aria-label="Title" maxlength="80" autocomplete="off">
+
+    <div class="form-row">
+      <input name="date" type="date" aria-label="Date">
+    </div>
+    <div class="form-row">
+      <input name="start" type="time" aria-label="Start time">
+      <span aria-hidden="true">–</span>
+      <input name="end" type="time" aria-label="End time">
+    </div>
+    <div class="form-row">
+      <select name="repeat" aria-label="Repeat">
+        <option value="never">Does not repeat</option>
+        <option value="daily">Every day</option>
+        <option value="weekdays">Every weekday</option>
+        <option value="weekly">Every week</option>
+        <option value="monthly">Every month</option>
+      </select>
+    </div>
+    <label class="form-row" data-part="until">
+      Until <input name="repeatUntil" type="date"> <span class="hint">optional</span>
+    </label>
+    <p class="hint" data-part="series-note">Changes apply to every repeat of this event.</p>
+
+    <p class="owner"><span class="dot" aria-hidden="true"></span><span data-part="owner"></span></p>
+    <p class="problem" data-part="problem" role="alert"></p>
+
+    <div class="form-actions">
+      <button class="button delete" type="button" data-part="delete">Delete</button>
+      <button class="button primary" type="submit">Save</button>
+    </div>
+  </form>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
