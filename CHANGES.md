@@ -7,6 +7,7 @@ A record of every feature and edit, oldest version first. Useful for the iterati
 - **Decided by:** "Team" means the team asked for it or chose it. "Team (Claude's suggestion)" means Claude suggested it and the team accepted. "Claude" means Claude chose it while building and told the team, who can still change it.
 - **Reason:** only reasons the team has actually given are written down. *To add* marks a reason for the team to fill in.
 - Nothing here is a user testing finding. Those should come from real testers and be added by the team.
+- Screenshots are in the `screenshots` folder and show the made-up sample family.
 
 ## Summary
 
@@ -22,6 +23,12 @@ A record of every feature and edit, oldest version first. Useful for the iterati
 ## Version 1: First calendar layout
 
 Built from the team's hand-drawn layout, using a sample family.
+
+| Default view | Expanded week |
+|---|---|
+| ![Version 1 default view](screenshots/v1-default-view.jpg) | ![Version 1 with a week expanded](screenshots/v1-expanded-week.jpg) |
+
+Version 1 was not screenshotted at the time. These were taken later on the same day by running its original code again.
 
 | Feature | Details | Decided by |
 |---|---|---|
@@ -41,6 +48,10 @@ Built from the team's hand-drawn layout, using a sample family.
 
 ## Version 2: Clearer calendar
 
+| Default view | Expanded week |
+|---|---|
+| ![Version 2 default view](screenshots/v2-default-view.jpg) | ![Version 2 with a week expanded](screenshots/v2-expanded-week.jpg) |
+
 | Before | After | Reason | Decided by |
 |---|---|---|---|
 | Overlapping events shared the width of the day | Each family member has their own column, always in the same order | *To add* | Team |
@@ -57,6 +68,10 @@ Built from the team's hand-drawn layout, using a sample family.
 ---
 
 ## Version 3: Tabs and adding events
+
+| My calendar | Adding an event | Free slots tab and demo tools |
+|---|---|---|
+| ![Version 3 My calendar](screenshots/v3-my-calendar.jpg) | ![Version 3 event pop-up](screenshots/v3-adding-an-event.jpg) | ![Version 3 Free slots tab with the demo tools open](screenshots/v3-free-slots-tab-and-demo-tools.jpg) |
 
 ### Changed
 
