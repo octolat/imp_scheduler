@@ -26,6 +26,22 @@ export function formatHour(hour) {
   return `${hour % 12 || 12}${hour < 12 ? "am" : "pm"}`;
 }
 
+// 90 -> "1 hr 30 min"
+export function formatDuration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && `${hours} hr`, rest && `${rest} min`].filter(Boolean).join(" ") || "0 min";
+}
+
+// "Wed 6 Jan"
+export function formatDay(date) {
+  return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+}
+
+export function roundUp(minutes, step) {
+  return Math.ceil(minutes / step) * step;
+}
+
 export function addDays(date, days) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }

@@ -5,6 +5,7 @@ function happensOn(event, date) {
   const key = toDateKey(date);
   if (key < event.date) return false;
   if (event.repeatUntil && key > event.repeatUntil) return false;
+  if (event.skipDates?.includes(key)) return false; // moved to another time that day
 
   const first = fromDateKey(event.date);
   switch (event.repeat) {

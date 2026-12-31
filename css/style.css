@@ -27,6 +27,9 @@
   --text: #f1eef8;
   --muted: #aaa3bd;
   --accent: #c8b6ff;
+  --accent-text: #c8b6ff; /* the accent, readable as text or an outline */
+  --busy: 32%; /* how solid busy blocks are */
+  --good: #b5e8b0;
   --text-on-color: #1d1a27;
 
   --radius-large: 20px;
@@ -38,13 +41,31 @@
   --shadow: 0 12px 36px rgb(0 0 0 / 0.55);
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #f4f1fb;
+  --surface: #ffffff;
+  --day: #f0ecf9;
+  --day-hover: #e8e2f6;
+  --field: #ece7f8;
+  --problem: #b3303f;
+  --hour-line: rgb(40 20 90 / 0.08);
+  --text: #2a2438;
+  --muted: #696180;
+  --accent: #b7a0ff;
+  --accent-text: #6847c9;
+  --busy: 55%;
+  --good: #2f7a3b;
+  --shadow: 0 12px 36px rgb(60 40 120 / 0.22);
+}
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
 body {
   margin: 0;
   height: 100vh;
-  min-width: 960px;
+  min-width: 720px;
   min-height: 640px;
   padding: 20px 24px 24px;
   display: flex;
@@ -107,7 +128,7 @@ summary { cursor: pointer; }
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -128,7 +149,7 @@ h2 {
 }
 
 h1 {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 1.5rem;
 }
 
@@ -202,29 +223,29 @@ h2 { font-size: 1.15rem; }
 
 .viewer option { background: var(--day); }
 
-.demo-tools {
+/* A button that opens a small list of choices */
+.menu {
   position: relative;
-  margin-left: auto;
-  color: var(--muted);
   font-size: 0.875rem;
 }
 
-.demo-tools summary {
-  padding: 7px 14px;
-  border: 1px dashed var(--muted);
+.menu summary {
+  padding: 8px 16px;
   border-radius: 999px;
+  background: var(--day);
   list-style: none;
+  transition: background 150ms;
 }
 
-.demo-tools summary::-webkit-details-marker { display: none; }
-.demo-tools summary:hover { color: var(--text); }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary:hover { background: var(--day-hover); }
 
-.demo-panel {
+.menu-panel {
   position: absolute;
   z-index: 10;
   top: calc(100% + 8px);
   right: 0;
-  width: 230px;
+  width: 240px;
   display: grid;
   gap: 10px;
   padding: 16px;
@@ -233,9 +254,44 @@ h2 { font-size: 1.15rem; }
   box-shadow: var(--shadow);
 }
 
-.demo-panel p { margin: 0; }
-.demo-panel .button { color: var(--text); }
-.demo-panel .button:hover { color: var(--text-on-color); }
+.menu-panel p { margin: 0; }
+
+.demo-tools {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.demo-tools summary {
+  border: 1px dashed var(--muted);
+  background: none;
+}
+
+.menu-panel .button { color: var(--text); }
+.menu-panel .button:hover { color: var(--text-on-color); }
+
+.tabs button[aria-current] .count {
+  background: var(--text-on-color);
+  color: var(--accent);
+}
+
+#open-settings[aria-current] {
+  background: var(--accent);
+  color: var(--text-on-color);
+}
+
+.count {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-text);
+  color: var(--background);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
 
 /* ---- Calendar bar ---- */
 
@@ -250,7 +306,12 @@ h2 { font-size: 1.15rem; }
   text-align: center;
 }
 
-#add-event { margin-left: auto; }
+.add-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
 
 .legend {
   display: flex;
@@ -283,24 +344,14 @@ h2 { font-size: 1.15rem; }
   background: var(--accent);
 }
 
-.star { color: var(--accent); }
-
-/* ---- Free slots tab ---- */
-
-.placeholder {
-  flex: 1;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 8px;
-  border-radius: var(--radius-large);
-  background: var(--surface);
-  color: var(--muted);
+.plan-swatch,
+.travel-swatch {
+  width: 22px;
+  height: 14px;
+  border-radius: 4px;
 }
 
-.placeholder .star { font-size: 2.5rem; }
-.placeholder h2 { color: var(--text); }
-.placeholder p { margin: 0; }
+.star { color: var(--accent-text); }
 
 /* ---- Event pop-up ---- */
 
@@ -308,6 +359,9 @@ h2 { font-size: 1.15rem; }
   position: fixed;
   z-index: 20;
   width: 340px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  scrollbar-width: thin;
   display: grid;
   gap: 14px;
   padding: 18px 22px 20px;
@@ -374,13 +428,21 @@ h2 { font-size: 1.15rem; }
 .button.delete { color: var(--problem); }
 .button.delete:hover {
   background: var(--problem);
-  color: var(--text-on-color);
+  color: var(--background);
 }
 
 /* ---- Calendar ---- */
 
+.calendar-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+}
+
 .calendar {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -416,7 +478,7 @@ h2 { font-size: 1.15rem; }
 }
 
 .week.collapsed { flex-grow: 0.0001; }
-.week.pinned { box-shadow: inset 0 0 0 2px var(--accent); }
+.week.pinned { box-shadow: inset 0 0 0 2px var(--accent-text); }
 
 .day {
   min-height: 0;
@@ -510,13 +572,37 @@ h2 { font-size: 1.15rem; }
 
 /* Busy time stays in the background; free time stands out. */
 .event .fill {
-  background: color-mix(in srgb, var(--color) 32%, transparent);
+  background: color-mix(in srgb, var(--color) var(--busy), transparent);
   color: var(--text);
 }
 
-.event:hover .fill { background: color-mix(in srgb, var(--color) 55%, transparent); }
+.event:hover .fill { background: color-mix(in srgb, var(--color) calc(var(--busy) + 25%), transparent); }
 
-.editable .block { cursor: pointer; }
+.clickable,
+.editable { cursor: pointer; }
+
+/* An activity the family picked together */
+.plan .fill,
+.plan-swatch {
+  border: 2px solid var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+}
+
+.plan .fill { font-size: 0.8rem; }
+.plan:hover .fill { filter: brightness(1.1); }
+
+/* Getting to and from an event. Only in an expanded week, so the overview stays simple. */
+.travel { opacity: 0; transition: opacity 150ms; }
+.expanded .travel { opacity: 1; }
+
+.travel .fill,
+.travel-swatch {
+  background: repeating-linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--color, var(--muted)) 45%, transparent) 0 2px,
+    transparent 2px 5px
+  );
+}
 
 /* The event being added or edited in the pop-up */
 .draft .fill {

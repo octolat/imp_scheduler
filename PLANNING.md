@@ -10,9 +10,12 @@ Run `python run.py` in this folder, then open http://localhost:8000. Press Ctrl+
 
 1. [x] Calendar layout with the sample family (second version, to be reviewed)
 2. [x] Tabs, adding, editing and deleting events, "view as", saved data and demo tools (first version, to be reviewed)
-3. [ ] Free slots: settle the rules and details (the layout already shows basic ones)
-4. [ ] Bucket list and suggestions
-5. [ ] Settings page, including the privacy toggle
+3. [x] Free slots: rules that can be changed in settings
+4. [x] Bucket list and suggestions
+5. [x] Settings page, including the privacy toggle
+6. [x] Part 2 features (first version)
+
+Steps 3 to 6 are to be reviewed. The choices Claude made are marked in version 5 of [CHANGES.md](CHANGES.md).
 
 ## Part 1: Barebones prototype (build first)
 
@@ -22,7 +25,9 @@ The aim is to show the core concept: a family enters events, the app finds time 
 
 1. **My calendar:** only the person being viewed as. This is where events are added and edited
 2. **Our schedule:** everyone's events and the family's free slots, view only
-3. **Free slots:** choosing activities. Placeholder for now
+3. **Free slots:** shared times, activity suggestions, planned activities and the bucket list
+
+Settings open with the gear button at the top right.
 
 ### 1. Shared calendar with manual entry
 
@@ -32,11 +37,11 @@ The aim is to show the core concept: a family enters events, the app finds time 
 - The form is a pop-up beside the chosen day, like Google Calendar, with a live preview on the calendar
 - People can only add, edit and delete their own events
 - Editing or deleting a repeating event changes the whole series
-- Saved events also have an unused location field, so a location tag can be added later
+- Place, type and urgency are optional, under "More options"
 
 ### 2. Finding common free slots
 
-- Finds times the family shares; does not suggest moving anyone's events
+- Finds times the family shares. Suggesting shifts is separate, in Part 2
 - Rules can be changed on the settings page. Starting values:
   - Hours that count: 5pm-10pm on weekdays, 9am-10pm on weekends
   - Shortest useful slot: 30 minutes
@@ -101,7 +106,26 @@ The aim is to show the core concept: a family enters events, the app finds time 
 - Plain HTML, CSS and JavaScript, run locally with Python; no backend for now
 - Desktop first
 
-## Part 2: Later features (not prioritised yet)
+## Part 2: Later features
+
+All have a first version. What is real and what is only an example:
+
+| Feature | In the prototype |
+|---|---|
+| Scanning of paper schedules | Example: the photo is not really read |
+| Voice entry | Works in browsers with speech recognition; typing works everywhere |
+| Google Calendar integration | Example: adds made-up events |
+| Location tag and travelling time | Works, using set minutes from home instead of a map |
+| Schedule shifts | Works |
+| AI recommendations | Works using matching rules, not a real AI service |
+| Rating activities | Works |
+| Interests from social media | Example |
+| Sustainable activities and pro tips | Works, from a built-in list |
+| Activities with partners | Example: no real partnership or booking |
+| Phone layout | Works |
+| Choosing a colour | Works |
+
+The original list:
 
 ### Calendar input
 

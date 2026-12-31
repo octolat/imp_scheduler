@@ -6,6 +6,7 @@
   <title></title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/pages.css">
 </head>
 <body>
   <header class="top-bar">
@@ -13,15 +14,16 @@
     <nav id="tabs" class="tabs" aria-label="Main">
       <button type="button" data-tab="mine">My calendar</button>
       <button type="button" data-tab="ours">Our schedule</button>
-      <button type="button" data-tab="free">Free slots</button>
+      <button type="button" data-tab="free">Free slots <span id="free-count" class="count" hidden></span></button>
     </nav>
 
-    <details id="demo-tools" class="demo-tools">
+    <details id="demo-tools" class="menu demo-tools">
       <summary>Demo tools</summary>
-      <div class="demo-panel">
-        <p>Both options replace everyone's current events.</p>
+      <div class="menu-panel">
+        <p>These change everyone's data straight away.</p>
         <button id="load-sample" class="button" type="button">Load sample data</button>
-        <button id="clear-events" class="button" type="button">Clear all events</button>
+        <button id="clear-events" class="button" type="button">Clear all events and lists</button>
+        <button id="finish-plans" class="button" type="button">Finish planned activities</button>
       </div>
     </details>
 
@@ -32,6 +34,7 @@
         <select id="viewer-select"></select>
       </span>
     </label>
+    <button id="open-settings" class="icon-button" type="button" aria-label="Settings" title="Settings">⚙</button>
   </header>
 
   <div id="calendar-bar" class="calendar-bar">
@@ -42,16 +45,29 @@
       <button id="next" class="icon-button" type="button" aria-label="Next two weeks">›</button>
     </div>
     <ul id="legend" class="legend"></ul>
-    <button id="add-event" class="button primary" type="button" data-keeps-week>+ Add event</button>
+    <div id="add-tools" class="add-tools">
+      <details id="other-ways" class="menu">
+        <summary>Other ways to add</summary>
+        <div class="menu-panel">
+          <button id="add-scan" class="button" type="button">Scan a paper schedule</button>
+          <button id="add-voice" class="button" type="button">Speak an event</button>
+          <button id="add-google" class="button" type="button">Google Calendar</button>
+        </div>
+      </details>
+      <button id="add-event" class="button primary" type="button" data-keeps-week>+ Add event</button>
+    </div>
   </div>
 
-  <main id="calendar" class="calendar"></main>
-
-  <main id="free-slots" class="placeholder" hidden>
-    <span class="star" aria-hidden="true">★</span>
-    <h2>Free slots</h2>
-    <p>Choosing activities for your family's free time is coming soon.</p>
+  <main id="calendar-area" class="calendar-area">
+    <div id="calendar" class="calendar"></div>
+    <aside id="slot-panel" class="slot-panel" aria-label="Activity suggestions" data-keeps-week hidden>
+      <button id="close-panel" class="icon-button close" type="button" aria-label="Close">×</button>
+      <div id="slot-panel-content"></div>
+    </aside>
   </main>
+
+  <main id="free-slots" class="columns" hidden></main>
+  <main id="settings" class="columns" hidden></main>
 
   <form id="event-form" class="event-form" role="dialog" data-keeps-week novalidate hidden>
     <button class="icon-button close" type="button" data-part="close" aria-label="Close">×</button>
@@ -77,6 +93,12 @@
     <label class="form-row" data-part="until">
       Until <input name="repeatUntil" type="date"> <span class="hint">optional</span>
     </label>
+    <details class="more" data-part="more">
+      <summary>More options</summary>
+      <label class="form-row"><span>Place</span> <select name="location"></select></label>
+      <label class="form-row"><span>Type</span> <select name="kind"></select></label>
+      <label class="form-row"><span>Urgency</span> <select name="urgency"></select></label>
+    </details>
     <p class="hint" data-part="series-note">Changes apply to every repeat of this event.</p>
 
     <p class="owner"><span class="dot" aria-hidden="true"></span><span data-part="owner"></span></p>
@@ -87,6 +109,13 @@
       <button class="button primary" type="submit">Save</button>
     </div>
   </form>
+
+  <dialog id="add-dialog" class="add-dialog" data-keeps-week>
+    <button id="add-dialog-close" class="icon-button close" type="button" aria-label="Close">×</button>
+    <div id="add-dialog-content" class="add-dialog-content"></div>
+  </dialog>
+
+  <p id="notice" class="notice" role="status"></p>
 
   <script type="module" src="js/main.js"></script>
 </body>

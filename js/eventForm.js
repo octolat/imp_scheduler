@@ -1,11 +1,14 @@
 // The pop-up for adding and editing events.
-import { DAY_END_HOUR, DAY_START_HOUR } from "./config.js";
+import { DAY_END_HOUR, DAY_START_HOUR, EVENT_KINDS, URGENCIES } from "./config.js";
 import { formatHour, toMinutes } from "./time.js";
 
 const GAP = 12; // space between the pop-up and the day it belongs to
 
 const form = document.getElementById("event-form");
 const fields = form.elements;
+const fill = (name, options) => {
+  fields[name].replaceChildren(...options.map(([value, label]) => new Option(label, value)));
+};
 const part = (name) => form.querySelector(`[data-part="${name}"]`);
 
 let current = null; // { event, isNew, onChange, onSave, onDelete, onClose }
@@ -20,6 +23,9 @@ function readForm() {
     end: fields.end.value,
     repeat,
     repeatUntil: repeat === "never" ? null : fields.repeatUntil.value || null,
+    location: fields.location.value || null,
+    kind: fields.kind.value,
+    urgency: fields.urgency.value,
   };
 }
 
@@ -47,6 +53,11 @@ function showRepeatOptions() {
 
 // Beside the day, on whichever side has room.
 function placeBeside(day) {
+  if (!day || window.innerWidth <= 720) { // on a phone the pop-up fills the bottom of the screen
+    form.style.left = "";
+    form.style.top = "";
+    return;
+  }
   const box = day.getBoundingClientRect();
   const { offsetWidth: width, offsetHeight: height } = form;
   const fitsRight = box.right + GAP + width <= window.innerWidth;
@@ -55,10 +66,22 @@ function placeBeside(day) {
   form.style.top = `${Math.max(GAP, (window.innerHeight - height) / 2)}px`;
 }
 
-export function openEventForm({ event, isNew, member, day, ...callbacks }) {
+// Opening "More options" makes the pop-up taller, so move it up if it no longer fits.
+part("more").addEventListener("toggle", () => {
+  if (!form.style.top) return; // on a phone it is fixed to the bottom instead
+  const highest = window.innerHeight - form.offsetHeight - GAP;
+  form.style.top = `${Math.max(GAP, Math.min(parseFloat(form.style.top), highest))}px`;
+});
+
+export function openEventForm({ event, isNew, member, places, day, ...callbacks }) {
   current = { event, isNew, ...callbacks };
   for (const name of ["title", "date", "start", "end", "repeat"]) fields[name].value = event[name];
   fields.repeatUntil.value = event.repeatUntil ?? "";
+  fill("location", [["", "Home or not set"], ...places.map((place) => [place.id, place.name])]);
+  fields.location.value = event.location ?? "";
+  fields.kind.value = event.kind ?? "other";
+  fields.urgency.value = event.urgency ?? "medium";
+  part("more").open = false;
 
   part("owner").textContent = `${member.name}'s calendar`;
   form.style.setProperty("--color", member.color);
@@ -79,6 +102,9 @@ export function closeEventForm() {
   form.hidden = true;
   onClose();
 }
+
+fill("kind", Object.entries(EVENT_KINDS).map(([key, { label }]) => [key, label]));
+fill("urgency", Object.entries(URGENCIES).map(([key, { label }]) => [key, label]));
 
 form.addEventListener("input", () => {
   showRepeatOptions();

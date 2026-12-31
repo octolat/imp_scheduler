@@ -2,20 +2,13 @@
 import { DAY_END_HOUR, DAY_START_HOUR, HOVER_DELAY_MS } from "./config.js";
 import { layoutDay } from "./dayLayout.js";
 import { eventsOn } from "./events.js";
-import { findFreeSlots } from "./freeSlots.js";
+import { element } from "./dom.js";
 import { addDays, formatHour, formatRange, toDateKey } from "./time.js";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_START = DAY_START_HOUR * 60;
 const DAY_END = DAY_END_HOUR * 60;
 const CLICK_STEP = 30; // clicking an empty space rounds down to the half hour
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 // ---- Drawing ----
 
@@ -40,10 +33,46 @@ function drawBlock({ kind, start, end, left, width, title, tooltip, color, isFir
   return node;
 }
 
+// Makes a block respond to a click or the Enter key.
+function makeClickable(block, action) {
+  block.classList.add("clickable");
+  block.tabIndex = 0;
+  block.setAttribute("role", "button");
+  block.addEventListener("click", (click) => {
+    click.stopPropagation(); // otherwise the week would close again
+    action();
+  });
+  block.addEventListener("keydown", (key) => {
+    if (key.key !== "Enter") return;
+    key.preventDefault(); // otherwise the same key press submits the pop-up
+    action();
+  });
+}
+
+// Thin strips before and after an event, for getting there and back.
+function drawTravel(item, minutes, column, columnCount, color) {
+  return [
+    [item.startMinutes - minutes, item.startMinutes],
+    [item.endMinutes, item.endMinutes + minutes],
+  ]
+    .map(([start, end]) => [Math.max(start, DAY_START), Math.min(end, DAY_END)])
+    .filter(([start, end]) => end > start)
+    .map(([start, end]) => drawBlock({
+      kind: "travel",
+      start,
+      end,
+      left: column / columnCount,
+      width: 1 / columnCount,
+      tooltip: `Travel, ${minutes} min`,
+      color,
+    }));
+}
+
 // One person's events, inside their own column of the day.
-function drawMemberColumn(member, column, columnCount, dayEvents, { draftId, onEventClick }) {
-  const items = dayEvents
-    .filter((event) => event.memberId === member.id)
+function drawMemberColumn(member, column, date, dayEvents, options) {
+  const columnCount = options.members.length;
+  const own = dayEvents.filter((event) => event.memberId === member.id);
+  const items = own
     .map((event) => ({
       event,
       start: Math.max(event.startMinutes, DAY_START),
@@ -51,61 +80,47 @@ function drawMemberColumn(member, column, columnCount, dayEvents, { draftId, onE
     }))
     .filter((item) => item.end > item.start);
 
-  return layoutDay(items).map((piece) => {
+  const travel = own.flatMap((event) => {
+    const minutes = options.travelFor?.(event) ?? 0;
+    return minutes > 0 ? drawTravel(event, minutes, column, columnCount, member.color) : [];
+  });
+
+  const blocks = layoutDay(items).map((piece) => {
     const { event } = piece.item;
+    const title = options.titleFor(event);
     const block = drawBlock({
       ...piece,
       kind: "event",
       left: (column + piece.left) / columnCount,
       width: piece.width / columnCount,
-      title: piece.hasLabel ? event.title : "",
-      tooltip: `${member.name}: ${event.title}, ${formatRange(event.startMinutes, event.endMinutes)}`,
+      title: piece.hasLabel ? title : "",
+      tooltip: `${member.name}: ${title}, ${formatRange(event.startMinutes, event.endMinutes)}${options.placeFor(event)}`,
       color: member.color,
     });
-    block.classList.toggle("draft", event.id === draftId);
-    if (onEventClick) block.dataset.eventId = event.id;
+    if (event.id === options.draftId) {
+      block.classList.add("draft"); // already open in the pop-up
+      block.addEventListener("click", (click) => click.stopPropagation());
+    } else if (options.onEventClick) {
+      makeClickable(block, () => options.onEventClick(event.id, date));
+    }
     return block;
   });
+  return [...travel, ...blocks];
 }
 
-// Lets people click an event to edit it, or an empty space to add one.
-function makeEditable(body, date, weekIndex, root, { onEmptyClick, onEventClick }) {
-  const editEvent = (block) => {
-    pinWeek(root, weekIndex);
-    onEventClick(block.dataset.eventId, date);
-  };
-
-  body.classList.add("editable");
-  body.addEventListener("click", (click) => {
-    const block = click.target.closest(".block");
-    click.stopPropagation(); // otherwise the week would close again
-    if (block?.classList.contains("draft")) return; // already open in the pop-up
-    if (block) {
-      editEvent(block);
-      return;
-    }
-    const box = body.getBoundingClientRect();
-    const minutes = DAY_START + ((click.clientY - box.top) / box.height) * (DAY_END - DAY_START);
-    pinWeek(root, weekIndex);
-    onEmptyClick(date, Math.floor(minutes / CLICK_STEP) * CLICK_STEP);
-  });
-
-  for (const block of body.querySelectorAll(".block")) {
-    block.tabIndex = 0;
-    block.setAttribute("role", "button");
-    block.addEventListener("keydown", (key) => {
-      if (key.key !== "Enter") return;
-      key.preventDefault(); // otherwise the same key press submits the pop-up
-      editEvent(block);
-    });
-  }
+// Something the whole family does, across the full width of the day.
+function drawSharedBlock(kind, item, title, tooltip, onClick) {
+  const start = Math.max(item.start, DAY_START);
+  const end = Math.min(item.end, DAY_END);
+  if (end <= start) return [];
+  const block = drawBlock({ kind, start, end, left: 0, width: 1, title, tooltip });
+  if (onClick) makeClickable(block, onClick);
+  return [block];
 }
 
-// rules: null hides free slots. Passing onEmptyClick and onEventClick makes the day editable.
-function drawDay(date, weekIndex, root, options) {
-  const { members, events, rules } = options;
-  const dayEvents = eventsOn(events, date);
-  const freeSlots = rules ? findFreeSlots(dayEvents, date, rules) : [];
+function drawDay(date, options) {
+  const dayEvents = eventsOn(options.events, date);
+  const freeSlots = options.freeSlotsOn(date);
   const dateKey = toDateKey(date);
   const todayKey = toDateKey(new Date());
 
@@ -114,32 +129,45 @@ function drawDay(date, weekIndex, root, options) {
   day.classList.toggle("past", dateKey < todayKey);
   day.classList.toggle("today", dateKey === todayKey);
 
+  const body = element("div", "day-body");
+  body.append(
+    ...options.members.flatMap((member, column) => drawMemberColumn(member, column, date, dayEvents, options)),
+    ...freeSlots.flatMap((slot) => drawSharedBlock(
+      "free", slot, "Free", `Everyone is free, ${formatRange(slot.start, slot.end)}`,
+      options.onFreeClick && (() => options.onFreeClick(date, slot)),
+    )),
+    ...options.plansOn(date).flatMap((plan) => drawSharedBlock(
+      "plan", { start: plan.startMinutes, end: plan.endMinutes }, plan.title,
+      `Family: ${plan.title}, ${formatRange(plan.startMinutes, plan.endMinutes)}`,
+      () => options.onPlanClick(plan),
+    )),
+  );
+
+  if (options.onEmptyClick) {
+    body.classList.add("editable");
+    body.addEventListener("click", (click) => {
+      click.stopPropagation();
+      const box = body.getBoundingClientRect();
+      const minutes = DAY_START + ((click.clientY - box.top) / box.height) * (DAY_END - DAY_START);
+      options.onEmptyClick(date, Math.floor(minutes / CLICK_STEP) * CLICK_STEP);
+    });
+  }
+  day.append(drawDayHeader(date, freeSlots.length > 0), body);
+  return day;
+}
+
+function drawDayHeader(date, hasFreeSlot) {
   const header = element("div", "day-header");
   const number = element("span", "day-number", date.getDate());
-  if (dateKey === todayKey) number.setAttribute("aria-current", "date");
+  if (toDateKey(date) === toDateKey(new Date())) number.setAttribute("aria-current", "date");
   header.append(number);
-  if (freeSlots.length > 0) {
+  if (hasFreeSlot) {
     const star = element("span", "star", "★");
     star.setAttribute("role", "img");
     star.setAttribute("aria-label", "Has a free slot");
     header.append(star);
   }
-
-  const body = element("div", "day-body");
-  body.append(
-    ...members.flatMap((member, column) => drawMemberColumn(member, column, members.length, dayEvents, options)),
-    ...freeSlots.map((slot) => drawBlock({
-      ...slot,
-      kind: "free",
-      left: 0,
-      width: 1,
-      title: "Free",
-      tooltip: `Everyone is free, ${formatRange(slot.start, slot.end)}`,
-    })),
-  );
-  if (options.onEmptyClick) makeEditable(body, date, weekIndex, root, options);
-  day.append(header, body);
-  return day;
+  return header;
 }
 
 // Hour labels on the left. Every fourth hour always shows; the rest show when expanded.
@@ -192,7 +220,11 @@ function closeWeeks(root) {
 
 // ---- Public ----
 
-export function pinWeek(root, index) {
+// Keeps the week with this date open.
+export function pinWeekOf(root, date) {
+  const weeks = [...root.querySelectorAll(".week")];
+  const index = weeks.findIndex((week) => week.contains(findDay(root, date)));
+  if (index === -1) return;
   clearTimeout(hoverTimer);
   pinnedWeek = index;
   updateFocus(root);
@@ -202,7 +234,16 @@ export function findDay(root, date) {
   return root.querySelector(`[data-date="${toDateKey(date)}"]`);
 }
 
+// options:
+//   members, events          who and what to show
+//   freeSlotsOn, plansOn     functions that take a date
+//   titleFor, placeFor       functions that take an event and return text
+//   travelFor                (optional) minutes of travel to draw around an event
+//   draftId                  (optional) the event open in the pop-up
+//   onEmptyClick, onEventClick, onFreeClick    (optional) what clicking does
+//   onPlanClick              what clicking a planned activity does
 export function renderCalendar(root, firstSunday, options) {
+  root.classList.remove("phone");
   const labels = element("div", "weekday-labels");
   labels.append(...WEEKDAYS.map((name) => element("span", "", name)));
 
@@ -213,7 +254,7 @@ export function renderCalendar(root, firstSunday, options) {
     week.setAttribute("aria-label", index === 0 ? "First week" : "Second week");
     week.append(drawTimeline());
     for (let day = 0; day < 7; day++) {
-      week.append(drawDay(addDays(firstSunday, index * 7 + day), index, root, options));
+      week.append(drawDay(addDays(firstSunday, index * 7 + day), options));
     }
     week.addEventListener("mouseenter", () => hover(root, index));
     week.addEventListener("click", () => togglePin(root, index));
@@ -230,6 +271,35 @@ export function renderCalendar(root, firstSunday, options) {
   root.replaceChildren(labels, ...weeks);
   root.onmouseleave = () => hover(root, null);
   updateFocus(root);
+}
+
+// ---- Phone ----
+// There is no hover on a phone, so tapping a date shows that day below the two weeks.
+
+export function renderPhoneCalendar(root, firstSunday, selectedDate, options) {
+  const labels = element("div", "weekday-labels");
+  labels.append(...WEEKDAYS.map((name) => element("span", "", name.slice(0, 3))));
+
+  const dates = element("div", "date-picker");
+  for (let day = 0; day < 14; day++) {
+    const date = addDays(firstSunday, day);
+    const choice = element("button", "date-choice");
+    choice.type = "button";
+    choice.classList.toggle("past", toDateKey(date) < toDateKey(new Date()));
+    choice.classList.toggle("today", toDateKey(date) === toDateKey(new Date()));
+    choice.setAttribute("aria-pressed", String(toDateKey(date) === toDateKey(selectedDate)));
+    choice.append(drawDayHeader(date, options.freeSlotsOn(date).length > 0));
+    choice.addEventListener("click", () => options.onDateClick(date));
+    dates.append(choice);
+  }
+
+  const single = element("section", "phone-day expanded");
+  single.append(drawTimeline(), drawDay(selectedDate, options));
+
+  root.classList.add("phone");
+  root.style.setProperty("--hours", DAY_END_HOUR - DAY_START_HOUR);
+  root.onmouseleave = null;
+  root.replaceChildren(labels, dates, single);
 }
 
 // Call once, when the app starts. Anything marked data-keeps-week can be clicked safely.
