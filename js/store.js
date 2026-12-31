@@ -3,8 +3,9 @@ import { DEFAULT_SETTINGS } from "./config.js";
 import {
   buildSampleEvents, buildSamplePlans, sampleBucketList, sampleMembers, samplePlaces,
 } from "./sampleData.js";
-import { eventsOn } from "./events.js";
-import { fromDateKey, startOfWeek, toDateKey, toMinutes, toTime } from "./time.js";
+import { eventsOn, isViewOnly } from "./events.js";
+import { busyOn } from "./freeSlots.js";
+import { addDays, fromDateKey, startOfWeek, toDateKey, toMinutes, toTime } from "./time.js";
 
 const STORAGE_KEY = "scheduler-data";
 
@@ -40,7 +41,8 @@ function load() {
       ...fresh.members.find(({ id }) => id === member.id),
       ...member,
     }));
-    return { ...fresh, ...saved, members, settings: { ...fresh.settings, ...saved.settings } };
+    const requests = (saved.requests ?? []).filter((request) => request.activity);
+    return { ...fresh, ...saved, members, requests, settings: { ...fresh.settings, ...saved.settings } };
   } catch {
     return fresh; // nothing saved, or it can't be read
   }
@@ -108,19 +110,55 @@ export function removePlace(placeId) {
 
 // ---- Events ----
 
-// Adds the event, or replaces the one with the same id. People can only save their own.
+// People can only change their own events, and not the ones from Google Calendar.
+function canChange(event) {
+  return event.memberId === data.viewerId && !isViewOnly(event);
+}
+
+// Adds the event, or replaces the one with the same id.
 export function saveEvent(event) {
   if (event.memberId !== data.viewerId) return;
   const index = data.events.findIndex((existing) => existing.id === event.id);
   if (index === -1) data.events.push(event);
-  else if (data.events[index].memberId === data.viewerId) data.events[index] = event;
+  else if (canChange(data.events[index])) data.events[index] = event;
   save();
+}
+
+// The first date of a monthly event after one of its repeats is dragged to another date.
+function moveMonthly(first, from, to) {
+  let month = first.getFullYear() * 12 + first.getMonth()
+    + (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+  // Skip months that are too short to have this date.
+  while (new Date(Math.floor(month / 12), (month % 12) + 1, 0).getDate() < to.getDate()) month += 1;
+  return new Date(Math.floor(month / 12), month % 12, to.getDate());
+}
+
+// Moves an event from one date to another. If it repeats, every repeat moves with it.
+export function moveEvent(eventId, fromKey, toKey, start) {
+  const event = data.events.find((existing) => existing.id === eventId && canChange(existing));
+  const from = fromDateKey(fromKey);
+  const to = fromDateKey(toKey);
+  const days = Math.round((to - from) / 86400000);
+  const shift = (key) => toDateKey(addDays(fromDateKey(key), days));
+  const length = toMinutes(event.end) - toMinutes(event.start);
+
+  if (days !== 0) {
+    event.date = event.repeat === "monthly"
+      ? toDateKey(moveMonthly(fromDateKey(event.date), from, to))
+      : shift(event.date);
+    if (event.repeatUntil) event.repeatUntil = shift(event.repeatUntil);
+    if (event.skipDates) event.skipDates = event.skipDates.map(shift);
+  }
+  event.start = toTime(start);
+  event.end = toTime(start + length);
+  save();
+  return event;
 }
 
 // Deletes every repeat, including any that were moved to another time.
 export function deleteEvent(eventId) {
   data.events = data.events.filter((event) => (
-    (event.id !== eventId && event.seriesId !== eventId) || event.memberId !== data.viewerId
+    (event.id !== eventId && event.seriesId !== eventId) || !canChange(event)
   ));
   save();
 }
@@ -156,14 +194,14 @@ export function removeFromBucketList(itemId) {
 // ---- Planned activities ----
 // A plan belongs to the whole family, so it shows on everyone's calendar.
 
-export function addPlan(activity, dateKey) {
+export function addPlan(activity, dateKey, when) {
   data.plans.push({
     id: crypto.randomUUID(),
     activityKey: activity.key,
     title: activity.title,
     date: dateKey,
-    start: toTime(activity.when.start),
-    end: toTime(activity.when.end),
+    start: toTime(when.start),
+    end: toTime(when.end),
     travel: activity.travel ?? 0,
     interests: activity.interests,
     tip: activity.tip,
@@ -183,6 +221,13 @@ export function isFinished(plan, now = new Date()) {
     || (plan.date === today && toMinutes(plan.end) <= now.getHours() * 60 + now.getMinutes());
 }
 
+// Everything still on the calendar from today, so each plan there can be found and cancelled.
+export function upcomingPlans() {
+  const today = toDateKey(new Date());
+  return data.plans.filter((plan) => plan.date >= today)
+    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+}
+
 export function plansToRate() {
   return data.plans.filter((plan) => isFinished(plan)
     && !data.ratings.some((rating) => rating.planId === plan.id && rating.memberId === data.viewerId));
@@ -196,17 +241,22 @@ export function ratePlan(plan, stars) {
 }
 
 // ---- Schedule shifts ----
-// People can only change their own events, so everyone who has to move something must agree.
+// Moves events to make room for an activity, then plans it. People can only change their own
+// events, so everyone who has to move something must agree first.
 
 function findOccurrence(move, dateKey) {
   const event = data.events.find((existing) => existing.id === move.eventId);
-  const happens = event && eventsOn([event], fromDateKey(dateKey)).length > 0;
+  const happens = event && !isViewOnly(event) && eventsOn([event], fromDateKey(dateKey)).length > 0;
   return happens && toMinutes(event.start) === move.from && toMinutes(event.end) === move.fromEnd ? event : null;
 }
 
-// False if someone has since changed one of the events.
+// False if someone has since changed one of the events, or filled the time with something else.
 export function isStillPossible(request) {
-  return request.moves.every((move) => findOccurrence(move, request.date));
+  const moving = new Set(request.moves.map((move) => move.eventId));
+  const isTaken = busyOn(data, fromDateKey(request.date)).some((item) => (
+    !moving.has(item.id) && item.busyFrom < request.slot.end && item.busyTo > request.slot.start
+  ));
+  return !isTaken && request.moves.every((move) => findOccurrence(move, request.date));
 }
 
 function moveOccurrence(move, dateKey) {
@@ -227,17 +277,22 @@ function moveOccurrence(move, dateKey) {
 function finishRequest(request) {
   data.requests = data.requests.filter((other) => other.id !== request.id);
   const isPossible = isStillPossible(request);
-  if (isPossible) request.moves.forEach((move) => moveOccurrence(move, request.date));
+  if (isPossible) {
+    request.moves.forEach((move) => moveOccurrence(move, request.date));
+    addPlan(request.activity, request.date, request.when);
+  }
   return isPossible ? "moved" : "changed";
 }
 
 // Each of these returns "waiting", "moved" or "changed" (no longer possible).
-export function requestShift(suggestion) {
+export function requestShift(suggestion, activity) {
   const request = {
     id: crypto.randomUUID(),
     fromId: data.viewerId,
     date: suggestion.date,
     slot: suggestion.slot,
+    when: suggestion.when,
+    activity,
     moves: suggestion.moves.map((move) => ({ ...move, agreed: move.memberId === data.viewerId })),
   };
   data.requests.push(request);

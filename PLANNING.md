@@ -25,7 +25,8 @@ The aim is to show the core concept: a family enters events, the app finds time 
 
 1. **My calendar:** only the person being viewed as. This is where events are added and edited
 2. **Our schedule:** everyone's events and the family's free slots, view only
-3. **Free slots:** shared times, activity suggestions, planned activities and the bucket list
+3. **Activity ideas:** the family bucket list, interests and the social media example
+4. **Plan an activity:** upcoming plans, then choose an activity, then a time
 
 Settings open with the gear button at the top right.
 
@@ -36,14 +37,16 @@ Settings open with the gear button at the top right.
 - Repeat options: never, daily, weekdays, weekly, monthly, with an optional end date
 - The form is a pop-up beside the chosen day, like Google Calendar, with a live preview on the calendar
 - People can only add, edit and delete their own events
-- Editing or deleting a repeating event changes the whole series
-- Place, type and urgency are optional, under "More options"
+- Editing, dragging or deleting a repeating event changes the whole series
+- Events can be dragged to another time or day in My calendar, in 15-minute steps. Not on touch screens
+- Dates, times and repeats use the app's own pickers. Times can also be typed
+- Place and urgency are optional, under "More options". "Other" takes a typed travel time
 
 ### 2. Finding common free slots
 
 - Finds times the family shares. Suggesting shifts is separate, in Part 2
 - Rules can be changed on the settings page. Starting values:
-  - Hours that count: 5pm-10pm on weekdays, 9am-10pm on weekends
+  - Hours that count: the whole calendar day, 7am-11pm, every day (not a setting)
   - Shortest useful slot: 30 minutes
   - Who must be free: the whole family
 
@@ -51,8 +54,9 @@ Settings open with the gear button at the top right.
 
 - One shared list showing who added each item
 - Each item has a title and a duration
-- Suggests up to three activities that fit a free slot
-- Picking one adds it to everyone's calendar
+- The family chooses an activity first, then one of the times it fits
+- If no time suits, the app suggests moving events to make room
+- Choosing a time adds it to everyone's calendar
 
 ### Supporting pieces
 
@@ -73,7 +77,7 @@ Settings open with the gear button at the top right.
 - Events are translucent blocks in the member's colour, placed and sized by time
 - A timeline with the hours runs down the left
 - Common free slots are solid purple blocks across the whole day, so they stand out from busy time
-- A star marks each date that has a free slot
+- A star marks each date that has a free slot, and a 🎉 marks each date with a plan
 - A legend shows the member colours and explains the free slot and star
 
 **Focused view (on mouse hover)**
@@ -89,7 +93,7 @@ Settings open with the gear button at the top right.
 - Shows this week and next week, with arrows that move two weeks at a time
 - Today's date is highlighted; past days are greyed out
 - In My calendar, events are added with an "Add event" button or by clicking an empty space on a day
-- Clicking a free slot opens the activity suggestions in a panel beside the calendar
+- Clicking a free slot opens Plan an activity
 - Sample family: Mom, Dad and two teens (Ethan in green, Chloe in orange)
 
 ### Look
@@ -114,7 +118,7 @@ All have a first version. What is real and what is only an example:
 |---|---|
 | Scanning of paper schedules | Example: the photo is not really read |
 | Voice entry | Works in browsers with speech recognition; typing works everywhere |
-| Google Calendar integration | Example: adds made-up events |
+| Google Calendar integration | Example: adds made-up events. The wording describes the full version, an ongoing connection that keeps itself up to date. Its events are view-only |
 | Location tag and travelling time | Works, using set minutes from home instead of a map |
 | Schedule shifts | Works |
 | AI recommendations | Works using matching rules, not a real AI service |
@@ -136,7 +140,7 @@ The original list:
 
 ### Free slots
 
-- Suggest shifts in schedules when there are no common free slots, based on the nature and urgency of the activities
+- Suggest shifts in schedules when there are no common free slots, based on the urgency of the activities
 - Take each person's location and travelling time into account
 
 ### Recommendations

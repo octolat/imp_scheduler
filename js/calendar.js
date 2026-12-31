@@ -1,9 +1,10 @@
 // Draws the two-week calendar and handles expanding a week.
 import { DAY_END_HOUR, DAY_START_HOUR, HOVER_DELAY_MS } from "./config.js";
 import { layoutDay } from "./dayLayout.js";
-import { eventsOn } from "./events.js";
+import { makeDraggable } from "./drag.js";
+import { eventsOn, isViewOnly } from "./events.js";
 import { element } from "./dom.js";
-import { addDays, formatHour, formatRange, toDateKey } from "./time.js";
+import { addDays, formatHour, formatRange, fromDateKey, toDateKey } from "./time.js";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_START = DAY_START_HOUR * 60;
@@ -97,11 +98,13 @@ function drawMemberColumn(member, column, date, dayEvents, options) {
       tooltip: `${member.name}: ${title}, ${formatRange(event.startMinutes, event.endMinutes)}${options.placeFor(event)}`,
       color: member.color,
     });
+    block.dataset.eventId = event.id;
     if (event.id === options.draftId) {
       block.classList.add("draft"); // already open in the pop-up
       block.addEventListener("click", (click) => click.stopPropagation());
     } else if (options.onEventClick) {
       makeClickable(block, () => options.onEventClick(event.id, date));
+      if (options.onEventDrop && !isViewOnly(event)) letDrag(block, event, date, options.onEventDrop);
     }
     return block;
   });
@@ -152,19 +155,20 @@ function drawDay(date, options) {
       options.onEmptyClick(date, Math.floor(minutes / CLICK_STEP) * CLICK_STEP);
     });
   }
-  day.append(drawDayHeader(date, freeSlots.length > 0), body);
+  day.append(drawDayHeader(date, freeSlots.length > 0, options.plansOn(date).length > 0), body);
   return day;
 }
 
-function drawDayHeader(date, hasFreeSlot) {
+// A date with a plan gets a party popper instead of the free slot star.
+function drawDayHeader(date, hasFreeSlot, hasPlan) {
   const header = element("div", "day-header");
   const number = element("span", "day-number", date.getDate());
   if (toDateKey(date) === toDateKey(new Date())) number.setAttribute("aria-current", "date");
   header.append(number);
-  if (hasFreeSlot) {
-    const star = element("span", "star", "★");
+  if (hasPlan || hasFreeSlot) {
+    const star = element("span", "star", hasPlan ? "🎉" : "★");
     star.setAttribute("role", "img");
-    star.setAttribute("aria-label", "Has a free slot");
+    star.setAttribute("aria-label", hasPlan ? "Has a family plan" : "Has a free slot");
     header.append(star);
   }
   return header;
@@ -218,6 +222,24 @@ function closeWeeks(root) {
   updateFocus(root);
 }
 
+// While dragging, the week under the mouse opens, even if another was kept open.
+function letDrag(block, event, date, onDrop) {
+  let root;
+  let wasPinned;
+  makeDraggable(block, event, date, {
+    onStart() {
+      root = block.closest(".calendar");
+      wasPinned = pinnedWeek !== null;
+      if (wasPinned) hoveredWeek = pinnedWeek;
+      pinnedWeek = null;
+    },
+    onEnd(dateKey, minutes) {
+      if (dateKey) onDrop(event.id, toDateKey(date), dateKey, minutes);
+      if (wasPinned) pinWeekOf(root, dateKey ? fromDateKey(dateKey) : date);
+    },
+  });
+}
+
 // ---- Public ----
 
 // Keeps the week with this date open.
@@ -241,6 +263,7 @@ export function findDay(root, date) {
 //   travelFor                (optional) minutes of travel to draw around an event
 //   draftId                  (optional) the event open in the pop-up
 //   onEmptyClick, onEventClick, onFreeClick    (optional) what clicking does
+//   onEventDrop              (optional) what dragging an event does
 //   onPlanClick              what clicking a planned activity does
 export function renderCalendar(root, firstSunday, options) {
   root.classList.remove("phone");
@@ -288,7 +311,7 @@ export function renderPhoneCalendar(root, firstSunday, selectedDate, options) {
     choice.classList.toggle("past", toDateKey(date) < toDateKey(new Date()));
     choice.classList.toggle("today", toDateKey(date) === toDateKey(new Date()));
     choice.setAttribute("aria-pressed", String(toDateKey(date) === toDateKey(selectedDate)));
-    choice.append(drawDayHeader(date, options.freeSlotsOn(date).length > 0));
+    choice.append(drawDayHeader(date, options.freeSlotsOn(date).length > 0, options.plansOn(date).length > 0));
     choice.addEventListener("click", () => options.onDateClick(date));
     dates.append(choice);
   }

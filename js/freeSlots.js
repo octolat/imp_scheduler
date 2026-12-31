@@ -1,8 +1,15 @@
 // Finds times when the whole family is free, allowing for travel.
+import { DAY_END_HOUR, DAY_START_HOUR } from "./config.js";
 import { eventsOn } from "./events.js";
-import { isWeekend, roundUp, toDateKey, toMinutes } from "./time.js";
+import { roundUp, toDateKey, toMinutes } from "./time.js";
 
-// Minutes needed to get between home and an event's place.
+// Tidies up a number of travel minutes that someone typed.
+export function readTravel(value) {
+  return Math.min(180, Math.max(0, Math.round(Number(value) || 0)));
+}
+
+// Minutes needed to get between home and an event. An event has its own travel time
+// if "Other" was chosen instead of a saved place.
 export function travelMinutes(item, { places, settings }) {
   if (!settings.includeTravel) return 0;
   return item.travel ?? places.find((place) => place.id === item.location)?.minutes ?? 0;
@@ -23,28 +30,22 @@ export function busyOn(data, date) {
   });
 }
 
-// The hours that count for a date, from the settings.
-export function windowFor(date, settings) {
-  const { start, end } = isWeekend(date) ? settings.weekend : settings.weekday;
-  return { start: toMinutes(start), end: toMinutes(end) };
-}
-
-// Returns [{ start, end }] in minutes.
+// Returns [{ start, end }] in minutes, looking at every hour the calendar shows.
 export function findFreeSlots(data, date) {
-  const { start, end: windowEnd } = windowFor(date, data.settings);
+  const dayEnd = DAY_END_HOUR * 60;
   const slots = [];
 
   // Walk through the day, keeping the gaps that nobody's events cover.
-  let freeFrom = start;
+  let freeFrom = DAY_START_HOUR * 60;
   const addSlot = (end) => {
     if (end - freeFrom >= data.settings.minMinutes) slots.push({ start: freeFrom, end });
   };
 
   for (const item of busyOn(data, date).sort((a, b) => a.busyFrom - b.busyFrom)) {
-    addSlot(Math.min(item.busyFrom, windowEnd));
+    addSlot(Math.min(item.busyFrom, dayEnd));
     freeFrom = Math.max(freeFrom, item.busyTo);
   }
-  addSlot(windowEnd);
+  addSlot(dayEnd);
   return slots;
 }
 

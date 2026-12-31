@@ -14,37 +14,44 @@
     <nav id="tabs" class="tabs" aria-label="Main">
       <button type="button" data-tab="mine">My calendar</button>
       <button type="button" data-tab="ours">Our schedule</button>
-      <button type="button" data-tab="free">Free slots <span id="free-count" class="count" hidden></span></button>
+      <button type="button" data-tab="ideas">Activity ideas</button>
+      <button type="button" data-tab="plan">Plan an activity <span id="plan-count" class="count" hidden></span></button>
     </nav>
 
-    <details id="demo-tools" class="menu demo-tools">
-      <summary>Demo tools</summary>
-      <div class="menu-panel">
-        <p>These change everyone's data straight away.</p>
-        <button id="load-sample" class="button" type="button">Load sample data</button>
-        <button id="clear-events" class="button" type="button">Clear all events and lists</button>
-        <button id="finish-plans" class="button" type="button">Finish planned activities</button>
-      </div>
-    </details>
-
-    <label id="viewer" class="viewer">
-      <span id="viewer-initial" class="viewer-initial" aria-hidden="true"></span>
-      <span class="viewer-text">
-        <span>Viewing as</span>
-        <select id="viewer-select"></select>
-      </span>
-    </label>
-    <button id="open-settings" class="icon-button" type="button" aria-label="Settings" title="Settings">⚙</button>
+    <div class="top-tools">
+      <details id="demo-tools" class="menu demo-tools">
+        <summary>Demo tools</summary>
+        <div class="menu-panel">
+          <p>These change everyone's data straight away.</p>
+          <button id="load-sample" class="button" type="button">Load sample data</button>
+          <button id="clear-events" class="button" type="button">Clear all events and lists</button>
+          <button id="finish-plans" class="button" type="button">Finish planned activities</button>
+          <button id="replay-welcome" class="button" type="button">Show the welcome and tutorial</button>
+        </div>
+      </details>
+  
+      <label id="viewer" class="viewer">
+        <span id="viewer-initial" class="viewer-initial" aria-hidden="true"></span>
+        <span class="viewer-text">
+          <span>Viewing as</span>
+          <select id="viewer-select"></select>
+        </span>
+      </label>
+      <button id="open-settings" class="icon-button" type="button" aria-label="Settings" title="Settings">⚙</button>
+    </div>
   </header>
 
   <div id="calendar-bar" class="calendar-bar">
     <h2 id="calendar-title"></h2>
     <div class="date-nav">
-      <button id="previous" class="icon-button" type="button" aria-label="Previous two weeks">‹</button>
+      <button id="previous" class="icon-button" type="button" aria-label="Previous two weeks"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <span id="date-range" aria-live="polite"></span>
-      <button id="next" class="icon-button" type="button" aria-label="Next two weeks">›</button>
+      <button id="next" class="icon-button" type="button" aria-label="Next two weeks"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
-    <ul id="legend" class="legend"></ul>
+    <div id="legend" class="legends">
+      <ul id="legend-family" class="legend" aria-label="Family"></ul>
+      <ul id="legend-types" class="legend" aria-label="Types"></ul>
+    </div>
     <div id="add-tools" class="add-tools">
       <details id="other-ways" class="menu">
         <summary>Other ways to add</summary>
@@ -60,13 +67,10 @@
 
   <main id="calendar-area" class="calendar-area">
     <div id="calendar" class="calendar"></div>
-    <aside id="slot-panel" class="slot-panel" aria-label="Activity suggestions" data-keeps-week hidden>
-      <button id="close-panel" class="icon-button close" type="button" aria-label="Close">×</button>
-      <div id="slot-panel-content"></div>
-    </aside>
   </main>
 
-  <main id="free-slots" class="columns" hidden></main>
+  <main id="ideas" class="columns" hidden></main>
+  <main id="plan" class="plan-page" hidden></main>
   <main id="settings" class="columns" hidden></main>
 
   <form id="event-form" class="event-form" role="dialog" data-keeps-week novalidate hidden>
@@ -74,29 +78,23 @@
     <input name="title" class="title-input" type="text" placeholder="Add title" aria-label="Title" maxlength="80" autocomplete="off">
 
     <div class="form-row">
-      <input name="date" type="date" aria-label="Date">
+      <span data-part="date"></span>
     </div>
     <div class="form-row">
-      <input name="start" type="time" aria-label="Start time">
+      <span data-part="start"></span>
       <span aria-hidden="true">–</span>
-      <input name="end" type="time" aria-label="End time">
+      <span data-part="end"></span>
     </div>
     <div class="form-row">
-      <select name="repeat" aria-label="Repeat">
-        <option value="never">Does not repeat</option>
-        <option value="daily">Every day</option>
-        <option value="weekdays">Every weekday</option>
-        <option value="weekly">Every week</option>
-        <option value="monthly">Every month</option>
-      </select>
+      <span data-part="repeat"></span>
     </div>
-    <label class="form-row" data-part="until">
-      Until <input name="repeatUntil" type="date"> <span class="hint">optional</span>
-    </label>
+    <div class="form-row" data-part="until">
+      Until <span data-part="repeatUntil"></span>
+    </div>
     <details class="more" data-part="more">
       <summary>More options</summary>
       <label class="form-row"><span>Place</span> <select name="location"></select></label>
-      <label class="form-row"><span>Type</span> <select name="kind"></select></label>
+      <label class="form-row" data-part="travel"><span>Travel</span> <input name="travel" type="number" min="0" max="180"> <span class="hint">min each way</span></label>
       <label class="form-row"><span>Urgency</span> <select name="urgency"></select></label>
     </details>
     <p class="hint" data-part="series-note">Changes apply to every repeat of this event.</p>
@@ -113,6 +111,18 @@
   <dialog id="add-dialog" class="add-dialog" data-keeps-week>
     <button id="add-dialog-close" class="icon-button close" type="button" aria-label="Close">×</button>
     <div id="add-dialog-content" class="add-dialog-content"></div>
+  </dialog>
+
+  <div id="welcome" class="welcome"><p id="welcome-name"></p><p>Find time for each other</p></div>
+
+  <dialog id="tutorial" class="tutorial" aria-labelledby="tutorial-title" data-keeps-week>
+    <p id="tutorial-count" class="hint"></p>
+    <h2 id="tutorial-title"></h2>
+    <p id="tutorial-text"></p>
+    <div class="form-actions">
+      <button id="tutorial-skip" class="button" type="button">Skip</button>
+      <button id="tutorial-next" class="button primary" type="button">Next</button>
+    </div>
   </dialog>
 
   <p id="notice" class="notice" role="status"></p>

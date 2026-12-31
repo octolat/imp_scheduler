@@ -38,6 +38,11 @@ export function formatDay(date) {
   return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 }
 
+// "Wed, 6 Jan 2027"
+export function formatDate(date) {
+  return `${formatDay(date).replace(" ", ", ")} ${date.getFullYear()}`;
+}
+
 export function roundUp(minutes, step) {
   return Math.ceil(minutes / step) * step;
 }

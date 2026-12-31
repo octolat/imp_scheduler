@@ -1,8 +1,11 @@
 // The pop-up for adding and editing events.
-import { DAY_END_HOUR, DAY_START_HOUR, EVENT_KINDS, URGENCIES } from "./config.js";
+import { DAY_END_HOUR, DAY_START_HOUR, URGENCIES } from "./config.js";
+import { readTravel } from "./freeSlots.js";
+import { datePicker, menuPicker, timeRange } from "./pickers.js";
 import { formatHour, toMinutes } from "./time.js";
 
 const GAP = 12; // space between the pop-up and the day it belongs to
+const OTHER = "other"; // the place option for typing a travel time
 
 const form = document.getElementById("event-form");
 const fields = form.elements;
@@ -11,20 +14,38 @@ const fill = (name, options) => {
 };
 const part = (name) => form.querySelector(`[data-part="${name}"]`);
 
+const REPEATS = [
+  ["never", "Does not repeat"],
+  ["daily", "Every day"],
+  ["weekdays", "Every weekday"],
+  ["weekly", "Every week"],
+  ["monthly", "Every month"],
+];
+const [start, end] = timeRange("Start time", "End time");
+const pickers = {
+  date: datePicker("Date"),
+  start,
+  end,
+  repeat: menuPicker("Repeat", REPEATS),
+  repeatUntil: datePicker("Repeat until", { emptyText: "No end date", opensAt: () => pickers.date.value }),
+};
+for (const [name, picker] of Object.entries(pickers)) part(name).replaceWith(picker);
+
 let current = null; // { event, isNew, onChange, onSave, onDelete, onClose }
 
 function readForm() {
-  const repeat = fields.repeat.value;
+  const repeat = pickers.repeat.value;
+  const isOther = fields.location.value === OTHER;
   return {
     ...current.event,
     title: fields.title.value.trim(),
-    date: fields.date.value,
-    start: fields.start.value,
-    end: fields.end.value,
+    date: pickers.date.value,
+    start: pickers.start.value,
+    end: pickers.end.value,
     repeat,
-    repeatUntil: repeat === "never" ? null : fields.repeatUntil.value || null,
-    location: fields.location.value || null,
-    kind: fields.kind.value,
+    repeatUntil: repeat === "never" ? null : pickers.repeatUntil.value || null,
+    location: isOther ? null : fields.location.value || null,
+    travel: isOther ? readTravel(fields.travel.value) : null,
     urgency: fields.urgency.value,
   };
 }
@@ -45,10 +66,12 @@ function showProblem(message) {
   part("problem").textContent = message;
 }
 
-function showRepeatOptions() {
-  const repeats = fields.repeat.value !== "never";
+function showOptions() {
+  part("travel").hidden = fields.location.value !== OTHER;
+  const repeats = pickers.repeat.value !== "never";
   part("until").hidden = !repeats;
   part("series-note").hidden = current.isNew || current.event.repeat === "never";
+  keepOnScreen();
 }
 
 // Beside the day, on whichever side has room.
@@ -66,20 +89,21 @@ function placeBeside(day) {
   form.style.top = `${Math.max(GAP, (window.innerHeight - height) / 2)}px`;
 }
 
-// Opening "More options" makes the pop-up taller, so move it up if it no longer fits.
-part("more").addEventListener("toggle", () => {
+// Showing more options makes the pop-up taller, so move it up if it no longer fits.
+function keepOnScreen() {
   if (!form.style.top) return; // on a phone it is fixed to the bottom instead
   const highest = window.innerHeight - form.offsetHeight - GAP;
   form.style.top = `${Math.max(GAP, Math.min(parseFloat(form.style.top), highest))}px`;
-});
+}
+part("more").addEventListener("toggle", keepOnScreen);
 
 export function openEventForm({ event, isNew, member, places, day, ...callbacks }) {
   current = { event, isNew, ...callbacks };
-  for (const name of ["title", "date", "start", "end", "repeat"]) fields[name].value = event[name];
-  fields.repeatUntil.value = event.repeatUntil ?? "";
-  fill("location", [["", "Home or not set"], ...places.map((place) => [place.id, place.name])]);
-  fields.location.value = event.location ?? "";
-  fields.kind.value = event.kind ?? "other";
+  fields.title.value = event.title;
+  for (const [name, picker] of Object.entries(pickers)) picker.value = event[name];
+  fill("location", [["", "Home or not set"], ...places.map((place) => [place.id, place.name]), [OTHER, "Other"]]);
+  fields.location.value = event.travel != null ? OTHER : event.location ?? "";
+  fields.travel.value = event.travel ?? 15;
   fields.urgency.value = event.urgency ?? "medium";
   part("more").open = false;
 
@@ -88,7 +112,7 @@ export function openEventForm({ event, isNew, member, places, day, ...callbacks 
   form.setAttribute("aria-label", isNew ? "Add event" : "Edit event");
   part("delete").hidden = isNew;
   showProblem("");
-  showRepeatOptions();
+  showOptions();
 
   form.hidden = false;
   placeBeside(day);
@@ -103,11 +127,11 @@ export function closeEventForm() {
   onClose();
 }
 
-fill("kind", Object.entries(EVENT_KINDS).map(([key, { label }]) => [key, label]));
 fill("urgency", Object.entries(URGENCIES).map(([key, { label }]) => [key, label]));
 
 form.addEventListener("input", () => {
-  showRepeatOptions();
+  if (!current) return; // a half-typed time can finish as the pop-up closes
+  showOptions();
   showProblem("");
   const event = readForm();
   if (!findTimeProblem(event)) current.onChange(event);

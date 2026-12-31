@@ -38,6 +38,26 @@ export function field(label, control, className = "field") {
   return node;
 }
 
+// A titled part of a page.
+export function group(title, note, ...content) {
+  const node = element("section", "group");
+  node.append(element("h2", "", title));
+  if (note) node.append(element("p", "hint", note));
+  node.append(...content);
+  return node;
+}
+
+// Replaces what a page shows, keeping each column where it was scrolled to.
+export function replaceColumns(root, columns) {
+  const scrolls = [...root.children].map((column) => column.scrollTop);
+  root.replaceChildren(...columns.map((sections) => {
+    const column = element("div", "column");
+    column.append(...sections);
+    return column;
+  }));
+  scrolls.forEach((top, index) => { if (root.children[index]) root.children[index].scrollTop = top; });
+}
+
 let noticeTimer;
 
 // A short message at the bottom of the screen.

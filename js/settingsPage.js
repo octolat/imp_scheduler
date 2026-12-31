@@ -1,25 +1,8 @@
-// The settings page: free slot rules, privacy, appearance, family, places and interests.
-import { DAY_END_HOUR, DAY_START_HOUR, INTERESTS, MEMBER_COLORS } from "./config.js";
-import { button, element, field, input, select, showNotice } from "./dom.js";
-import {
-  addMember, addPlace, connectionsOf, data, getViewer, removeMember, removePlace, save, setConnections,
-} from "./store.js";
-import { toMinutes, toTime } from "./time.js";
-
-// Made-up examples of what a social media partner might share. No real accounts are used.
-const SOCIAL_APPS = [
-  { name: "Video app", finds: ["Food", "Games", "Movies"] },
-  { name: "Photo app", finds: ["Art", "Nature"] },
-  { name: "Music app", finds: ["Music"] },
-];
-
-function section(title, note, ...content) {
-  const node = element("section", "group");
-  node.append(element("h2", "", title));
-  if (note) node.append(element("p", "hint", note));
-  node.append(...content);
-  return node;
-}
+// The settings page: free slot rules, privacy, appearance, family and places.
+import { MEMBER_COLORS } from "./config.js";
+import { button, element, field, group, input, replaceColumns, select, showNotice } from "./dom.js";
+import { readTravel } from "./freeSlots.js";
+import { addMember, addPlace, data, removeMember, removePlace, save } from "./store.js";
 
 function toggle(label, value, onChange) {
   const control = input("checkbox", value, { role: "switch" });
@@ -29,37 +12,13 @@ function toggle(label, value, onChange) {
 
 // ---- Free slot rules ----
 
-function hoursRow(label, key, update) {
-  const limits = { min: toTime(DAY_START_HOUR * 60), max: toTime(DAY_END_HOUR * 60) };
-  const start = input("time", data.settings[key].start, { ...limits, "aria-label": `${label} from` });
-  const end = input("time", data.settings[key].end, { ...limits, "aria-label": `${label} until` });
-  const problem = element("p", "problem");
-  const apply = () => {
-    const isValid = start.value && end.value
-      && start.value >= limits.min && end.value <= limits.max
-      && toMinutes(start.value) < toMinutes(end.value);
-    problem.textContent = isValid ? "" : "Choose times between 7am and 11pm, with the end after the start.";
-    if (isValid) update(() => { data.settings[key] = { start: start.value, end: end.value }; });
-  };
-  start.addEventListener("change", apply);
-  end.addEventListener("change", apply);
-
-  const row = element("div", "settings-row");
-  row.append(element("span", "", label), start, element("span", "", "to"), end);
-  const wrapper = element("div");
-  wrapper.append(row, problem);
-  return wrapper;
-}
-
 function drawRules(update) {
   const shortest = select(
     [["15", "15 min"], ["30", "30 min"], ["45", "45 min"], ["60", "1 hr"], ["90", "1 hr 30 min"], ["120", "2 hr"]],
     String(data.settings.minMinutes),
     (value) => update(() => { data.settings.minMinutes = Number(value); }),
   );
-  return section("Free slots", "A slot is free when the whole family is free.",
-    hoursRow("Weekdays", "weekday", update),
-    hoursRow("Weekends", "weekend", update),
+  return group("Free slots", "A slot is free when the whole family is free.",
     field("Shortest useful slot", shortest, "settings-row"),
     toggle("Allow for travelling time", data.settings.includeTravel, (value) => {
       update(() => { data.settings.includeTravel = value; });
@@ -127,14 +86,13 @@ function drawFamily(update) {
     if (name.value.trim()) update(() => addMember(name.value.trim(), role.value, unused.value), true);
     else name.focus();
   });
-  return section("Family", "Everyone can pick their own colour.", ...cards,
+  return group("Family", "Everyone can pick their own colour.", ...cards,
     unused ? form : element("p", "hint", "The family is full: every colour is taken."));
 }
 
 // ---- Places ----
 
 function drawPlaces(update) {
-  const readMinutes = (control) => Math.min(180, Math.max(0, Math.round(Number(control.value) || 0)));
   const rows = data.places.map((place) => {
     const row = element("div", "settings-row");
     const name = input("text", place.name, { maxlength: 30, "aria-label": "Place" });
@@ -144,7 +102,7 @@ function drawPlaces(update) {
     });
     const minutes = input("number", place.minutes, { min: 0, max: 180, "aria-label": `Minutes from home to ${place.name}` });
     minutes.addEventListener("change", () => {
-      minutes.value = readMinutes(minutes);
+      minutes.value = readTravel(minutes.value);
       update(() => { place.minutes = Number(minutes.value); });
     });
     const remove = button("×", "icon-button tiny", () => update(() => removePlace(place.id), true));
@@ -159,48 +117,10 @@ function drawPlaces(update) {
   form.append(name, minutes, element("span", "hint", "min"), element("button", "button small primary", "Add"));
   form.addEventListener("submit", (submission) => {
     submission.preventDefault();
-    if (name.value.trim()) update(() => addPlace(name.value.trim(), readMinutes(minutes)), true);
+    if (name.value.trim()) update(() => addPlace(name.value.trim(), readTravel(minutes.value)), true);
     else name.focus();
   });
-  return section("Places", "How long each place takes to reach from home. Add a place to an event under More options.", ...rows, form);
-}
-
-// ---- Interests ----
-
-function drawInterests(update) {
-  const viewer = getViewer();
-  const chips = element("div", "chips");
-  chips.append(...INTERESTS.map((interest) => {
-    const chip = button(interest, "chip", () => update(() => {
-      viewer.interests = viewer.interests.includes(interest)
-        ? viewer.interests.filter((other) => other !== interest)
-        : [...viewer.interests, interest];
-    }, true));
-    chip.setAttribute("aria-pressed", String(viewer.interests.includes(interest)));
-    return chip;
-  }));
-
-  const connected = connectionsOf(viewer.id).social;
-  const apps = SOCIAL_APPS.map((app) => {
-    const isConnected = connected.includes(app.name);
-    const row = element("div", "settings-row app");
-    const text = element("div");
-    text.append(
-      element("strong", "", app.name),
-      element("span", "hint", isConnected ? `Found: ${app.finds.join(", ")}` : "Not connected"),
-    );
-    row.append(text, button(isConnected ? "Disconnect" : "Connect", "button small", () => update(() => {
-      const social = isConnected ? connected.filter((name) => name !== app.name) : [...connected, app.name];
-      setConnections(viewer.id, { social });
-      viewer.socialInterests = SOCIAL_APPS.filter(({ name }) => social.includes(name)).flatMap(({ finds }) => finds);
-    }, true)));
-    return row;
-  });
-
-  return section(`${viewer.name}'s interests`, "Used to choose activities for your family.", chips,
-    element("h3", "", "Learn from social media"),
-    element("p", "hint", "Example only: no real account is opened. The full app would work with social media companies to learn what you enjoy watching, with your permission."),
-    ...apps);
+  return group("Places", "How long each place takes to reach from home. Add a place to an event under More options.", ...rows, form);
 }
 
 // ---- The whole page ----
@@ -213,26 +133,19 @@ export function drawSettingsPage(root, redraw) {
     redraw(isWholePage);
   };
 
-  const privacy = section("Privacy", "",
+  const privacy = group("Privacy", "",
     toggle("Parents can see details of teens' events", data.settings.parentsSeeTeenDetails, (value) => {
       update(() => { data.settings.parentsSeeTeenDetails = value; });
       showNotice(value ? "Parents can see what teens are doing." : "Parents only see when teens are busy.");
     }));
-  const appearance = section("Appearance", "",
+  const appearance = group("Appearance", "",
     toggle("Light mode", data.settings.theme === "light", (value) => {
       update(() => { data.settings.theme = value ? "light" : "dark"; });
     }));
 
-  const columns = [
+  replaceColumns(root, [
     [drawRules(update), privacy, appearance],
     [drawFamily(update)],
-    [drawInterests(update), drawPlaces(update)],
-  ].map((sections) => {
-    const column = element("div", "column");
-    column.append(...sections);
-    return column;
-  });
-  const scrolls = [...root.children].map((column) => column.scrollTop);
-  root.replaceChildren(...columns);
-  scrolls.forEach((top, index) => { root.children[index].scrollTop = top; });
+    [drawPlaces(update)],
+  ]);
 }

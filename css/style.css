@@ -104,6 +104,9 @@ summary { cursor: pointer; }
 .icon-button {
   width: 34px;
   height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border-radius: 50%;
   font-size: 1.2rem;
   line-height: 1;
@@ -120,6 +123,16 @@ summary { cursor: pointer; }
   background: var(--accent);
   color: var(--text-on-color);
   transform: scale(1.05);
+}
+
+.arrow {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .icon-button:disabled {
@@ -139,7 +152,7 @@ summary { cursor: pointer; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
+  gap: 12px 16px;
 }
 
 h1,
@@ -164,7 +177,7 @@ h2 { font-size: 1.15rem; }
 }
 
 .tabs button {
-  padding: 7px 18px;
+  padding: 7px 11px;
   border: 0;
   border-radius: 999px;
   background: none;
@@ -256,8 +269,14 @@ h2 { font-size: 1.15rem; }
 
 .menu-panel p { margin: 0; }
 
-.demo-tools {
+.top-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-left: auto;
+}
+
+.demo-tools {
   color: var(--muted);
 }
 
@@ -313,15 +332,22 @@ h2 { font-size: 1.15rem; }
   margin-left: auto;
 }
 
+.legends {
+  display: grid;
+  gap: 6px;
+  margin-left: auto;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 0 0 0 auto;
+  justify-content: flex-end;
+  gap: 6px 14px;
+  margin: 0;
   padding: 0;
   list-style: none;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.8rem;
 }
 
 .legend li {
@@ -437,7 +463,6 @@ h2 { font-size: 1.15rem; }
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: 16px;
 }
 
 .calendar {
@@ -576,7 +601,8 @@ h2 { font-size: 1.15rem; }
   color: var(--text);
 }
 
-.event:hover .fill { background: color-mix(in srgb, var(--color) calc(var(--busy) + 25%), transparent); }
+/* Only events you can click react to the mouse. */
+.event.clickable:hover .fill { background: color-mix(in srgb, var(--color) calc(var(--busy) + 25%), transparent); }
 
 .clickable,
 .editable { cursor: pointer; }
@@ -610,6 +636,25 @@ h2 { font-size: 1.15rem; }
   outline: 2px dashed var(--color);
   outline-offset: -2px;
 }
+
+/* Dragging an event: the original fades, and an outline follows the mouse. */
+.event { user-select: none; }
+.lifted { opacity: 0.35; }
+
+.ghost {
+  z-index: 2;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+.ghost .block-title {
+  opacity: 1;
+  writing-mode: horizontal-tb;
+}
+
+.dragging,
+.dragging * { cursor: grabbing !important; }
 
 .free .fill {
   background: var(--accent);

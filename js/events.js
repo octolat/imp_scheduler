@@ -1,6 +1,11 @@
 // Works out which events happen on a date, including repeating ones.
 import { fromDateKey, isWeekend, toDateKey, toMinutes } from "./time.js";
 
+// Google Calendar events can only be changed in Google Calendar.
+export function isViewOnly(event) {
+  return event.source === "google";
+}
+
 function happensOn(event, date) {
   const key = toDateKey(date);
   if (key < event.date) return false;

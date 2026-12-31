@@ -18,6 +18,7 @@ A record of every feature and edit, oldest version first. Useful for the iterati
 | 3 | 29 Dec 2026 | Tabs, "viewing as", adding events, demo tools |
 | 4 | 29 Dec 2026 | New fonts |
 | 5 | 29 Dec 2026 | The rest of the plan: activities, settings, schedule shifts, travel, scanning, voice, light mode and phone layout |
+| 6 | 31 Dec 2026 | Choose an activity before a time, a new Activity ideas tab, simpler events, welcome page and tutorial, dragging events, and new date and time pickers |
 
 ---
 
@@ -202,3 +203,83 @@ Everything left in Part 1 and Part 2 of [PLANNING.md](PLANNING.md). The team ask
 | Columns were cut off at the side in smaller windows | Columns now fit the window |
 
 These were found by Claude checking the app, not by user testing.
+
+---
+
+## Version 6: Activity first, then a time
+
+From the team's to-do list and a hand-drawn layout for planning an activity. Rows marked "Claude" are waiting for the team's review.
+
+| Choosing a time | An activity being planned | Activity ideas tab |
+|---|---|---|
+| ![Version 6 choosing a time](screenshots/v6-pick-a-time.jpg) | ![Version 6 confetti after planning](screenshots/v6-activity-planned.jpg) | ![Version 6 Activity ideas tab](screenshots/v6-activity-ideas.jpg) |
+
+| Family schedule | Tutorial | Phone |
+|---|---|---|
+| ![Version 6 family schedule](screenshots/v6-our-schedule.jpg) | ![Version 6 tutorial](screenshots/v6-tutorial.jpg) | ![Version 6 on a phone](screenshots/v6-phone.jpg) |
+
+The tutorial and confetti screenshots were taken just before the settings button moved back onto the top row.
+
+### Changed
+
+| Before | After | Reason | Decided by |
+|---|---|---|---|
+| "Free slots" tab | "Plan an activity" | *To add* | Team |
+| Chose a free slot, then an activity | Choose an activity, then a time | *To add* | Team |
+| Three columns of lists | Upcoming plans across the top, then activities, then times | *To add* | Team (from the drawing) |
+| Sustainable ideas mixed in with the others | One "Sustainable highlight!" above the AI picks | *To add* | Team (from the drawing) |
+| Shifts made one free hour | Shifts make room for the chosen activity | Follows from choosing the activity first | Claude |
+| Agreeing to a shift only freed the time | The activity is planned once everyone agrees | Nobody has to come back and plan it | Claude |
+| Clicking a free slot opened suggestions beside the calendar | It opens Plan an activity | Matches the new order | Claude |
+| Bucket list and interests in two different places | Together in a new Activity ideas tab | *To add* | Team |
+| Six places | Three: Office, School and Town | Six was overwhelming | Team; Claude (which three) |
+| Only saved places had a travel time | "Other" lets you type the minutes | *To add* | Team |
+| Events had a type | Type removed. Urgency alone decides what can move | It was overwhelming | Team; Claude (effect on shifts) |
+| Google Calendar looked like a lasting connection | Says it is a one-time sync | *To add* | Team |
+| Family and event symbols in one legend | Family above, event symbols below, with shorter labels | *To add* | Team; Claude (labels) |
+| Days with a plan had a star | Days with a plan have a 🎉 | Makes them special | Team |
+| Events in Our schedule reacted to the mouse | They no longer do | They can't be clicked | Team |
+| Arrows for changing weeks were off centre | Drawn as shapes in the middle of the button | It bothered the team | Team |
+| Free slots only counted 5pm-10pm on weekdays and 9am-10pm on weekends, changeable in settings | The whole calendar day counts, 7am-11pm, every day. The hours were removed from settings | A day with no events did not show as fully free | Team |
+
+### Added
+
+| Feature | Details | Decided by |
+|---|---|---|
+| Welcome page | Shows for one second when the app opens | Team |
+| Tutorial | Four short steps, one for each tab, on the first visit. Can be skipped, or replayed from Demo tools | Team (feature); Claude (steps) |
+| Confetti | A short burst when an activity is planned. Off for people who ask their device for less motion | Team (feature); Claude (motion setting) |
+
+### Problem fixed
+
+| Problem | Cause | Fix |
+|---|---|---|
+| After planning the same activity twice and cancelling one, the other was on the calendar but not in the list. Found by the team | Activities marked done by "Finish planned activities" were left out of the list | Upcoming plans lists everything on the calendar from today, and done activities can be removed |
+
+### Later in version 6: dragging, pickers and Google Calendar
+
+| Date picker | Time picker |
+|---|---|
+| ![Version 6 date picker](screenshots/v6-date-picker.jpg) | ![Version 6 time picker](screenshots/v6-time-picker.jpg) |
+
+#### Changed
+
+| Before | After | Reason | Decided by |
+|---|---|---|---|
+| The browser's own date picker | A small month calendar. Today is outlined, the chosen day is purple, and the field reads "Wed, 6 Jan 2027" | To match the app | Team (Claude's suggestion) |
+| The browser's own time picker | A list from 7am to 11pm in 15-minute steps. Times can also be typed, and end times show the length, such as "7:00pm (1 hr)" | To match the app | Team (Claude's suggestion) |
+| Changing the start time left the end time alone | The end time moves too, so the event stays the same length | *To add* | Team (Claude's suggestion) |
+| The browser's own repeat menu | A menu that matches the pickers | To match the app | Team (Claude's suggestion) |
+| Google Calendar said it was a one-time sync | Says it stays connected and updates by itself. The events are still examples | People never have to update our calendar themselves | Team |
+| Google Calendar events could be edited, dragged and deleted | They are view-only. Clicking one says to change it in Google Calendar | *To add* | Team (Claude's suggestion) |
+| Schedule shifts could suggest moving a Google Calendar event | They never do. Before connecting, events can be left out but not edited | Follows from view-only | Claude |
+
+The pickers are also used when checking events from a scan.
+
+#### Added
+
+| Feature | Details | Decided by |
+|---|---|---|
+| Dragging events | In My calendar, on your own events only. Dragging a repeating event moves every repeat | Team |
+| How dragging works | Moves in 15-minute steps. An outline shows the new time, and Escape cancels. The tutorial mentions it | Claude |
+| Limits on dragging | Events that repeat daily or every weekday only change time, not day. On a touch screen, dragging still scrolls the page, so events are edited in the pop-up | Claude |

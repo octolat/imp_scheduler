@@ -1,5 +1,7 @@
 // Other ways to add events: scanning a paper schedule, speaking, and Google Calendar.
 import { button, element, input, showNotice } from "./dom.js";
+import { isViewOnly } from "./events.js";
+import { datePicker, timeRange } from "./pickers.js";
 import { connectionsOf, data, disconnectGoogle, getViewer, saveEvent, setConnections } from "./store.js";
 import { addDays, toDateKey, toMinutes } from "./time.js";
 import { parseSentence } from "./voice.js";
@@ -33,17 +35,21 @@ function actions(...buttons) {
 
 // ---- Checking events before they are added ----
 
-// found: [{ title, date, start, end, repeat, kind, location }]
+// found: [{ title, date, start, end, repeat, location }]
 function reviewEvents(title, note, found, source, onAdded) {
   const rows = found.map((event) => {
     const row = element("div", "review-row");
+    const [start, end] = timeRange("Start time", "End time");
     const fields = {
       include: input("checkbox", true, { "aria-label": `Add ${event.title}` }),
       title: input("text", event.title, { maxlength: 80, "aria-label": "Title" }),
-      date: input("date", event.date, { "aria-label": "Date" }),
-      start: input("time", event.start, { "aria-label": "Start time" }),
-      end: input("time", event.end, { "aria-label": "End time" }),
+      date: datePicker("Date"),
+      start,
+      end,
     };
+    for (const name of ["date", "start", "end"]) fields[name].value = event[name];
+    // These can be left out, but not changed here.
+    if (isViewOnly({ source })) for (const name of ["title", "date", "start", "end"]) fields[name].inert = true;
     row.append(...Object.values(fields));
     if (event.repeat !== "never") row.append(element("span", "hint", "Every week"));
     return { row, fields, event };
@@ -70,7 +76,7 @@ function reviewEvents(title, note, found, source, onAdded) {
           repeat: event.repeat,
           repeatUntil: null,
           location: data.places.some((place) => place.id === event.location) ? event.location : null,
-          kind: event.kind,
+          travel: null,
           urgency: "medium",
           source,
         });
@@ -112,9 +118,9 @@ export function openScan(onAdded) {
       reviewEvents("Check what we found",
         "Prototype: the photo isn't really read, so these are example results. Fix anything that looks wrong, then add them.",
         [
-          { title: "Choir", date: next(1), start: "15:30", end: "17:00", repeat: "weekly", kind: "sport", location: "school" },
-          { title: "Robotics club", date: next(3), start: "15:00", end: "16:30", repeat: "weekly", kind: "sport", location: "school" },
-          { title: "First aid course", date: next(6), start: "10:00", end: "12:00", repeat: "never", kind: "tuition", location: "town" },
+          { title: "Choir", date: next(1), start: "15:30", end: "17:00", repeat: "weekly", location: "school" },
+          { title: "Robotics club", date: next(3), start: "15:00", end: "16:30", repeat: "weekly", location: "school" },
+          { title: "First aid course", date: next(6), start: "10:00", end: "12:00", repeat: "never", location: "town" },
         ], "scan", onAdded);
     }, 1600);
   });
@@ -199,10 +205,14 @@ export function openVoice(onParsed) {
 
 // ---- Google Calendar ----
 
+const STAYS_UPDATED = "Connect once and it stays up to date. Anything you add, change or delete in Google Calendar shows up here by itself.";
+
 export function openGoogle(onAdded) {
   if (connectionsOf(data.viewerId).google) {
     open("Google Calendar",
       element("p", "", `${getViewer().name}'s Google Calendar is connected (example).`),
+      element("p", "", "New events and changes show up here by themselves, so there's nothing to update. They are view-only: change them in Google Calendar."),
+      element("p", "hint", "Prototype: no real account is connected, so these example events won't change."),
       actions(button("Disconnect and remove its events", "button delete", () => {
         disconnectGoogle();
         closeDialog();
@@ -212,19 +222,21 @@ export function openGoogle(onAdded) {
     return;
   }
   const connect = button("Connect (example)", "button primary", () => {
-    reviewEvents("Choose what to bring in",
-      "Prototype: these are example events, not from a real account.",
+    reviewEvents("Check your first events",
+      "Later events will be added by themselves. Prototype: these are examples, not from a real account.",
       [
-        { title: "Dentist", date: next(2), start: "16:00", end: "16:45", repeat: "never", kind: "other", location: "town" },
-        { title: "Book club", date: next(4), start: "18:00", end: "19:00", repeat: "weekly", kind: "social", location: null },
-        { title: "Lunch with cousins", date: next(6), start: "12:30", end: "14:00", repeat: "never", kind: "social", location: "town" },
+        { title: "Dentist", date: next(2), start: "16:00", end: "16:45", repeat: "never", location: "town" },
+        { title: "Book club", date: next(4), start: "18:00", end: "19:00", repeat: "weekly", location: null },
+        { title: "Lunch with cousins", date: next(6), start: "12:30", end: "14:00", repeat: "never", location: "town" },
       ], "google", () => {
         setConnections(data.viewerId, { google: true });
+        showNotice("Google Calendar connected. It will stay up to date.");
         onAdded();
       });
   });
   open("Google Calendar",
-    element("p", "", "Bring in the events you already keep in Google Calendar, so you don't have to type them again."),
+    element("p", "", "Already use Google Calendar? Keep using it, and never update your events in two places."),
+    element("p", "", STAYS_UPDATED),
     element("p", "hint", "Prototype: this doesn't open a real Google account or ask for a password."),
     actions(connect));
 }
